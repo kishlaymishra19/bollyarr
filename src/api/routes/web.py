@@ -163,6 +163,15 @@ async def aggregate_all_movies() -> List[dict]:
 
     # Convert to list and sort by best weekend gross (highest first)
     movies_list = list(movies_by_key.values())
+    unknown_gross_count = sum(
+        movie.get("best_weekend_gross") is None for movie in movies_list
+    )
+    if unknown_gross_count:
+        logger.info(
+            "Overview sorting treats unknown weekend gross as zero for %d/%d movies",
+            unknown_gross_count,
+            len(movies_list),
+        )
     movies_list.sort(
         key=lambda movie: movie.get("best_weekend_gross") or 0, reverse=True
     )

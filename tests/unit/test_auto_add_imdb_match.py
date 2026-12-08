@@ -42,3 +42,10 @@ def test_no_match_falls_back_to_first_and_warns(caplog):
     assert selected["tmdbId"] == 10
     assert any("tt9999999" in rec.message for rec in caplog.records)
     assert any("Ambiguous Title" in rec.message for rec in caplog.records)
+
+
+def test_exact_tmdb_match_prefers_discovered_result():
+    """India discovery IDs must win over a misleading first title-search result."""
+    movie = BoxOfficeMovie(rank=1, title="Ambiguous Title", tmdb_id=30)
+    selected = _select_search_result(_results(), movie)
+    assert selected["tmdbId"] == 30

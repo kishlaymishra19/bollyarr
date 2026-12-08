@@ -12,7 +12,7 @@ Radarr is unreachable or not yet configured; a live fetch
 merged on top of it.
 """
 
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Optional
 
 # Snapshot of Radarr's GET /api/v3/language (Radarr v5), excluding the
 # pseudo-languages Any (-1), Original (-2) and Unknown (0): those are
@@ -244,3 +244,24 @@ def merge_language_options(*groups: Iterable[str]) -> List[str]:
 def suggested_languages(region_code: str) -> List[str]:
     """Languages suggested for a Box Office Mojo area code (never auto-applied)."""
     return list(REGION_DEFAULT_LANGUAGES.get(region_code or "", []))
+
+
+TMDB_LANGUAGE_NAMES: Dict[str, str] = {
+    "bn": "Bengali",
+    "gu": "Gujarati",
+    "hi": "Hindi",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "mr": "Marathi",
+    "pa": "Punjabi",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "ur": "Urdu",
+}
+
+
+def tmdb_language_name(code: Optional[str]) -> Optional[str]:
+    """Convert a TMDB original_language ISO code to a Radarr language name."""
+    if not code:
+        return None
+    return TMDB_LANGUAGE_NAMES.get(code.strip().casefold())

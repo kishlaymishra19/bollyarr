@@ -116,6 +116,8 @@ class BoxOfficeMovie:
     weeks_released: Optional[int] = None
     theater_count: Optional[int] = None
     imdb_id: Optional[str] = None
+    tmdb_id: Optional[int] = None
+    original_language: Optional[str] = None
     release_url: Optional[str] = None
 
     def to_dict(self) -> Dict:

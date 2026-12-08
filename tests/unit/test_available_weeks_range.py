@@ -8,6 +8,7 @@ from ``date.fromisocalendar`` so both views agree.
 """
 
 import json
+import logging
 
 import pytest
 
@@ -55,7 +56,7 @@ async def test_date_range_uses_iso_calendar(
 
 
 @pytest.mark.asyncio
-async def test_overview_sorts_movies_with_unknown_gross(tmp_path, monkeypatch):
+async def test_overview_sorts_movies_with_unknown_gross(tmp_path, monkeypatch, caplog):
     weekly_pages_dir = tmp_path / "weekly_pages"
     weekly_pages_dir.mkdir()
     week_file = weekly_pages_dir / "2026W38.json"
@@ -82,6 +83,7 @@ async def test_overview_sorts_movies_with_unknown_gross(tmp_path, monkeypatch):
         )
     )
     monkeypatch.setattr(web.settings, "boxarr_data_directory", str(tmp_path))
+    caplog.set_level(logging.INFO, logger=web.logger.name)
 
     movies = await web.aggregate_all_movies()
 
@@ -89,3 +91,4 @@ async def test_overview_sorts_movies_with_unknown_gross(tmp_path, monkeypatch):
         "Grossing Release",
         "Indian Release",
     ]
+    assert "unknown weekend gross as zero for 1/2 movies" in caplog.text

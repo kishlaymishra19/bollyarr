@@ -10,6 +10,7 @@ from ..utils.config import settings
 from ..utils.logger import get_logger
 from .boxoffice import BoxOfficeMovie
 from .exceptions import BoxOfficeError
+from .languages import tmdb_language_name
 
 logger = get_logger(__name__)
 
@@ -132,6 +133,8 @@ class TMDBIndianReleaseService:
             movie = BoxOfficeMovie(
                 rank=len(movies) + 1,
                 title=title,
+                tmdb_id=tmdb_id if tmdb_id is not None else None,
+                original_language=tmdb_language_name(item.get("original_language")),
                 release_url=(
                     f"https://www.themoviedb.org/movie/{tmdb_id}"
                     if tmdb_id is not None

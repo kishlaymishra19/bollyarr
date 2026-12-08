@@ -31,6 +31,12 @@ def _select_search_result(
     ``imdbId`` matches it. If none matches - or no IMDb id is available -
     fall back to the first result to preserve the previous behavior.
     """
+    target_tmdb_id = getattr(box_office_movie, "tmdb_id", None)
+    if target_tmdb_id is not None:
+        for candidate in search_results:
+            if candidate.get("tmdbId") == target_tmdb_id:
+                return candidate
+
     target = _normalize_imdb_id(box_office_movie.imdb_id)
     if target:
         for candidate in search_results:
@@ -239,8 +245,17 @@ def auto_add_missing_movies(
                     f"unknown weekend gross - minimum-gross filter not applied"
                 )
 
-            # Search for movie in Radarr database (TMDB)
-            search_results = radarr_service.search_movie(result.box_office_movie.title)
+            # Search by exact TMDB ID for India/TMDB-discovered movies. A title
+            # lookup is ambiguous and can return a similarly named film with a
+            # different language or ignore/auto-add identity.
+            search_results = []
+            tmdb_id = getattr(result.box_office_movie, "tmdb_id", None)
+            if tmdb_id is not None:
+                search_results = radarr_service.search_movie(f"tmdb:{tmdb_id}")
+            if not search_results:
+                search_results = radarr_service.search_movie(
+                    result.box_office_movie.title
+                )
 
             if not search_results:
                 logger.warning(
@@ -324,6 +339,10 @@ def auto_add_missing_movies(
                     if isinstance(movie_info.get("originalLanguage"), dict)
                     else None
                 )
+                if not original_language:
+                    original_language = getattr(
+                        result.box_office_movie, "original_language", None
+                    )
                 if not _language_allowed(original_language, settings):
                     lang_mode = settings.boxarr_features_auto_add_language_filter_mode
                     if lang_mode == "whitelist":

@@ -24,7 +24,7 @@ def test_india_region_uses_tmdb_indian_origin_and_regional_release_dates(monkeyp
             {
                 "total_pages": 1,
                 "results": [
-                    {"id": 123, "title": "Indian Film", "original_title": "Indian Film"}
+                    {"id": 123, "title": "Indian Film", "original_title": "Indian Film", "original_language": "hi"}
                 ],
             }
         ),
@@ -52,9 +52,16 @@ def test_india_region_uses_tmdb_indian_origin_and_regional_release_dates(monkeyp
         "page": 1,
         "api_key": "test-key",
     }
-    assert [(movie.rank, movie.title, movie.imdb_id) for movie in movies] == [
-        (1, "Indian Film", "tt1234567")
-    ]
+    assert [
+        (
+            movie.rank,
+            movie.title,
+            movie.imdb_id,
+            movie.tmdb_id,
+            movie.original_language,
+        )
+        for movie in movies
+    ] == [(1, "Indian Film", "tt1234567", 123, "Hindi")]
     assert movies[0].weekend_gross is None
 
 

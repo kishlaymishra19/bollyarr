@@ -165,20 +165,43 @@ class WeeklyDataGenerator:
                     movie_data["status_color"] = "#ed8936"
                     movie_data["status_icon"] = "⏳"
             else:
+                if result.box_office_movie.tmdb_id is not None:
+                    movie_data["tmdb_id"] = result.box_office_movie.tmdb_id
+
                 # For unmatched movies, ALWAYS try to get data from TMDB
                 # This ensures we have poster and description for dashboard display
                 if self.radarr_service:
                     try:
                         # Search for movie in TMDB via Radarr
-                        search_results = self.radarr_service.search_movie(
-                            result.box_office_movie.title
-                        )
+                        # Search by exact TMDB ID for India, then fall back to title.
+                        search_results = []
+                        if result.box_office_movie.tmdb_id is not None:
+                            search_results = self.radarr_service.search_movie(
+                                f"tmdb:{result.box_office_movie.tmdb_id}"
+                            )
+                        if not search_results:
+                            search_results = self.radarr_service.search_movie(
+                                result.box_office_movie.title
+                            )
                         if search_results and len(search_results) > 0:
-                            # Use the first result
-                            tmdb_movie = search_results[0]
+                            # Prefer the exact India discovery ID; otherwise retain
+                            # the existing title-search fallback behavior.
+                            tmdb_movie = next(
+                                (
+                                    candidate
+                                    for candidate in search_results
+                                    if candidate.get("tmdbId")
+                                    == result.box_office_movie.tmdb_id
+                                ),
+                                search_results[0],
+                            )
                             movie_data.update(
                                 {
-                                    "tmdb_id": tmdb_movie.get("tmdbId"),
+                                    "tmdb_id": (
+                                        result.box_office_movie.tmdb_id
+                                        if result.box_office_movie.tmdb_id is not None
+                                        else tmdb_movie.get("tmdbId")
+                                    ),
                                     "year": tmdb_movie.get("year"),
                                     "overview": (
                                         tmdb_movie.get("overview", "")[:150] + "..."
@@ -194,14 +217,9 @@ class WeeklyDataGenerator:
                                         else None
                                     ),
                                     "original_language": (
-                                        tmdb_movie.get("originalLanguage", {}).get(
-                                            "name"
-                                        )
-                                        if isinstance(
-                                            tmdb_movie.get("originalLanguage"),
-                                            dict,
-                                        )
-                                        else None
+                                        tmdb_movie.get("originalLanguage", {}).get("name")
+                                        if isinstance(tmdb_movie.get("originalLanguage"), dict)
+                                        else result.box_office_movie.original_language
                                     ),
                                 }
                             )
